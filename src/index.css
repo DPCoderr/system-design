@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+:root {
+  --bg-canvas: #0b101b;
+  --bg-canvas-dot: #1e293b;
+  --bg-surface: #111827;
+  --bg-card: #172033;
+  --border-subtle: #263248;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --status-healthy: #10b981;
+  --status-warning: #f59e0b;
+  --status-critical: #f43f5e;
+  --accent-blue: #3b82f6;
+  --accent-purple: #8b5cf6;
+  --font-sans: "Inter Variable", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, monospace;
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-canvas-dot: var(--bg-canvas-dot);
+  --color-surface: var(--bg-surface);
+  --color-card: var(--bg-card);
+  --color-border-subtle: var(--border-subtle);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-status-healthy: var(--status-healthy);
+  --color-status-warning: var(--status-warning);
+  --color-status-critical: var(--status-critical);
+  --color-accent-blue: var(--accent-blue);
+  --color-accent-purple: var(--accent-purple);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}

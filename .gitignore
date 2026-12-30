@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dev-dist/
+
+# Test & coverage outputs
+coverage/
+playwright-report/
+test-results/
+
+# Logs & caches
+*.log
+npm-debug.log*
+.eslintcache
+.vite/
+
+# Environment & local overrides
+.env
+.env.*
+!.env.example
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json

@@ -44,10 +44,18 @@ npm run test:e2e   # Playwright end-to-end tests (includes zero-network privacy 
 
 ## Agent Execution & Context Isolation Protocol
 
-- **One Milestone per Chat:** Run each milestone (`M1`–`M8`) in a fresh chat/conversation so context stays focused and never degrades output quality. Read only the relevant spec sections and existing files for the active milestone.
+- **One Milestone per Chat:** Run each milestone (`M2` through `M8`) in a fresh chat so context stays focused. Read only the relevant spec sections and existing files for the active milestone.
+- **Branch, Issue, and PR Workflow:** Never commit milestone work directly to `main`.
+  1. Start from an up-to-date `main` and create a feature branch per milestone (for example, `feat/m2-schema-yaml-layout`).
+  2. Make clean commits per ticket (for example, `feat(m2): add Zod schema and defaults for all 10 components`).
+  3. After all Definition of Done checks and the Verification Gate pass, push the branch and open a GitHub Pull Request with `gh pr create` that links the milestone issue (`Closes #<issue-number>`).
+  4. Stop after opening the PR so the user can review and merge on GitHub before starting the next milestone in a new chat.
+- **PR, Docs, and Comment Writing Style (`unslop`):** Apply the rules in [.agents/skills/unslop/SKILL.md](.agents/skills/unslop/SKILL.md) to all PR descriptions, GitHub issues, documentation edits, and code comments. Keep PR descriptions short and factual:
+  - What changed (concrete files, modules, and behavior)
+  - Trade-offs or edge cases worth checking in review
+  - Verification results (exact commands run and pass counts)
 - **Subagent Model & Boundaries:** Subagents inherit the active model (`Model: "inherit"`). Only launch subagents (max **1–2 in parallel**) for strictly disjoint files/directories *after* shared TypeScript contracts are in place (see `docs/TASKS.md`). Never allow two agents to modify the same file concurrently.
-- **Git & Review Checkpoints:** Use `git` with clean commits per ticket/milestone (e.g., `feat(m1): scaffold Vite, React 19, Tailwind v4 and tooling`). Stop after completing and verifying a milestone so the user can review before starting the next milestone in a new chat.
-- **Follow `docs/TASKS.md` sequentially** (`M1` → `M8`). Complete and verify every task's Definition of Done before moving on.
+- **Follow `docs/TASKS.md` sequentially** (`M1` to `M8`). Complete and verify every task's Definition of Done before opening the milestone PR.
 
 ---
 

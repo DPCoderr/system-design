@@ -1,6 +1,6 @@
 # SysDesign.io — Implementation Roadmap & Tasks
 
-> **Execution Rule for Coding Agents:** Work sequentially through milestones (`M1` → `M8`), running **one milestone per fresh chat** to prevent context bloat. Do not start the next milestone until every task's **Definition of Done (DoD)** passes, changes are committed to Git, and the user has reviewed the milestone. Always run `npm run typecheck && npm run lint && npm run test` before committing.
+> **Execution Rule for Coding Agents:** Work sequentially through milestones (`M1` to `M8`), running **one milestone per fresh chat** on its own feature branch (`feat/mX-...`). Do not start the next milestone until every task's **Definition of Done (DoD)** passes, all checks pass (`npm run typecheck && npm run lint && npm run test`), and a GitHub PR linking the milestone issue (`Closes #<nr>`) has been opened and merged by the user. Write PR descriptions following `.agents/skills/unslop/SKILL.md`.
 
 ---
 
@@ -19,16 +19,16 @@
 
 Only spawn subagents for strictly disjoint file boundaries *after* shared contracts/types are finalized:
 
-| Milestone | Main Agent | Parallel Subagent(s) (`inherit`) |
-| --- | --- | --- |
-| **M1** | `T1.1`, `T1.2` (+ `git init`) | None |
-| **M2** | `T2.1` first → then `T2.2` (`yamlSync.ts`, `jsonSync.ts`) | After `T2.1`: Subagent 1 → `T2.3` (`src/layout/autoLayout.ts`); Subagent 2 → `T2.4` (`src/templates/index.ts`) |
-| **M3** | `T3.1`, `T3.2` (`topology.ts`, `evaluators.ts`, `simulator.ts`) | After `T3.2`: Subagent 1 → `T3.3` (`src/engine/insights.ts`) |
-| **M4** | `T4.1` first → then `T4.2` (`src/components/canvas/`) | After `T4.1`: Subagent 1 → `T4.3` (`src/components/sidebar/`, `src/components/inspector/`) |
-| **M5** | `T5.1` (`CodeTab.tsx` + sync conflict banner) | None |
-| **M6** | `T6.1` (`toolbar/`, `metrics/`, chaos toggles) | Subagent 1 → `T6.2` (`src/components/canvas/PacketOverlay.tsx`) |
-| **M7** | `T7.1` (`src/io/`, `src/components/modals/`) | Subagent 1 → `T7.2` (`src/hooks/useShortcuts.ts`, viewport guard) |
-| **M8** | `T8.1` (Playwright E2E + Zero-Network privacy audit) | None |
+| Milestone | GitHub Issue | Main Agent | Parallel Subagent(s) (`inherit`) |
+| --- | --- | --- | --- |
+| **M1** | *(merged on `main`)* | `T1.1`, `T1.2` (+ `git init`) | None |
+| **M2** | `#1` | `T2.1` first → then `T2.2` (`yamlSync.ts`, `jsonSync.ts`) | After `T2.1`: Subagent 1 → `T2.3` (`src/layout/autoLayout.ts`); Subagent 2 → `T2.4` (`src/templates/index.ts`) |
+| **M3** | `#2` | `T3.1`, `T3.2` (`topology.ts`, `evaluators.ts`, `simulator.ts`) | After `T3.2`: Subagent 1 → `T3.3` (`src/engine/insights.ts`) |
+| **M4** | `#3` | `T4.1` first → then `T4.2` (`src/components/canvas/`) | After `T4.1`: Subagent 1 → `T4.3` (`src/components/sidebar/`, `src/components/inspector/`) |
+| **M5** | `#4` | `T5.1` (`CodeTab.tsx` + sync conflict banner) | None |
+| **M6** | `#5` | `T6.1` (`toolbar/`, `metrics/`, chaos toggles) | Subagent 1 → `T6.2` (`src/components/canvas/PacketOverlay.tsx`) |
+| **M7** | `#6` | `T7.1` (`src/io/`, `src/components/modals/`) | Subagent 1 → `T7.2` (`src/hooks/useShortcuts.ts`, viewport guard) |
+| **M8** | `#7` | `T8.1` (Playwright E2E + Zero-Network privacy audit) | None |
 
 ---
 

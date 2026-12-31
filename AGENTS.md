@@ -50,10 +50,12 @@ npm run test:e2e   # Playwright end-to-end tests (includes zero-network privacy 
   2. Make clean commits per ticket (for example, `feat(m2): add Zod schema and defaults for all 10 components`).
   3. After all Definition of Done checks and the Verification Gate pass, push the branch and open a GitHub Pull Request with `gh pr create` that links the milestone issue (`Closes #<issue-number>`).
   4. Stop after opening the PR so the user can review and merge on GitHub before starting the next milestone in a new chat.
-- **PR, Docs, and Comment Writing Style (`unslop`):** Apply the rules in [.agents/skills/unslop/SKILL.md](.agents/skills/unslop/SKILL.md) to all PR descriptions, GitHub issues, documentation edits, and code comments. Keep PR descriptions short and factual:
-  - What changed (concrete files, modules, and behavior)
-  - Trade-offs or edge cases worth checking in review
-  - Verification results (exact commands run and pass counts)
+- **PR, Docs, and Comment Writing Style (`unslop` + Junior-Friendly PR Format):** Apply the rules in [.agents/skills/unslop/SKILL.md](.agents/skills/unslop/SKILL.md) to all PR descriptions, GitHub issues, documentation edits, and code comments to keep prose plain and direct. Follow [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md) for every PR description, written in clear English that a junior developer can review without memorizing the specs (briefly define technical terms on first use):
+  - **Summary:** Plain-English overview of what the PR adds and why.
+  - **Tools and libraries used:** Table explaining which libraries or patterns were used and where.
+  - **Review priority guide:** Use colored GitHub Alert blocks to separate risk levels: `> [!CAUTION]` (red) for critical invariants that must be 100% right, `> [!WARNING]` (yellow/orange) for important functional behavior, and `> [!NOTE]` (blue) for lower-priority context or temporary placeholders.
+  - **Edge cases and coverage:** Table listing each edge case, what could go wrong, how it is handled, test evidence, priority (`🔴 Critical`, `🟠 Important`, `🔵 Low`), and status (`✅ Covered`, `⚠️ Partial`, `⏳ Deferred`), followed by a `> [!TIP]` (green) summary confirming whether all in-scope edge cases are met. Functional status indicators (`🔴`, `🟠`, `🔵`, `✅`, `⚠️`, `⏳`) are explicitly allowed in PR tables as an exception to `unslop` rule 18.
+  - **What changed & Verification:** Grouped module overview plus exact verification commands and pass counts.
 - **Subagent Model & Boundaries:** Subagents inherit the active model (`Model: "inherit"`). Only launch subagents (max **1–2 in parallel**) for strictly disjoint files/directories *after* shared TypeScript contracts are in place (see `docs/TASKS.md`). Never allow two agents to modify the same file concurrently.
 - **Follow `docs/TASKS.md` sequentially** (`M1` to `M8`). Complete and verify every task's Definition of Done before opening the milestone PR.
 

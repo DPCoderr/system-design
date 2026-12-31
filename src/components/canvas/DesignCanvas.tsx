@@ -288,6 +288,8 @@ function DesignCanvasInner() {
         selectionKeyCode={isSimulate ? null : 'Shift'}
         selectionMode={SelectionMode.Partial}
         panOnDrag
+        autoPanOnNodeFocus={false}
+        zoomOnDoubleClick={false}
         fitView
         fitViewOptions={{ padding: 0.16, maxZoom: 1 }}
         minZoom={0.25}

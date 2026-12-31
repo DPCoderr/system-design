@@ -26,6 +26,8 @@ export function buildFlowNodes(
       id: group.id,
       type: 'groupContainer',
       position: { x: box.x, y: box.y },
+      initialWidth: box.width,
+      initialHeight: box.height,
       style: { width: box.width, height: box.height },
       selected:
         (selection?.type === 'group' && selection.id === group.id) ||
@@ -49,6 +51,8 @@ export function buildFlowNodes(
       id: node.id,
       type: 'componentCard',
       position: { x: pos.x, y: pos.y },
+      initialWidth: fallbackSize.width,
+      initialHeight: fallbackSize.height,
       ...(parentId !== undefined ? { parentId, extent: 'parent' as const } : {}),
       selected:
         (selection?.type === 'node' && selection.id === node.id) ||

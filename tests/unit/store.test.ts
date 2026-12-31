@@ -46,7 +46,7 @@ describe('useDesignStore (T4.1)', () => {
   it('coalesces continuous node drag updates into a single undo entry and snaps to 20px grid', () => {
     const store = useDesignStore.getState();
     const initialPos = store.document.layout?.nodes['clients'];
-    expect(initialPos).toEqual({ x: 40, y: 240 });
+    expect(initialPos).toEqual({ x: 40, y: 280 });
 
     store.startNodeDrag();
     store.previewNodePositions([{ id: 'clients', x: 53, y: 247 }]);
@@ -65,7 +65,7 @@ describe('useDesignStore (T4.1)', () => {
 
     // Single undo restores the original position
     afterDrag.undo();
-    expect(useDesignStore.getState().document.layout?.nodes['clients']).toEqual({ x: 40, y: 240 });
+    expect(useDesignStore.getState().document.layout?.nodes['clients']).toEqual({ x: 40, y: 280 });
     expect(useDesignStore.getState().future).toHaveLength(1);
 
     // Redo reapplies the snapped position
@@ -96,7 +96,7 @@ describe('useDesignStore (T4.1)', () => {
 
   it('ungroups child nodes to absolute 20px-snapped coordinates when deleting a non-empty group', () => {
     const store = useDesignStore.getState();
-    // In E-Commerce template: db_cluster is at (1160, 40), shard_01 is at relative (20, 60)
+    // In E-Commerce template: db_cluster is at (1560, 40), shard_01 is at relative (20, 60)
     expect(store.document.groups.some((g) => g.id === 'db_cluster')).toBe(true);
     expect(store.document.nodes.find((n) => n.id === 'shard_01')?.group).toBe('db_cluster');
 
@@ -107,7 +107,7 @@ describe('useDesignStore (T4.1)', () => {
     const shard01 = after.document.nodes.find((n) => n.id === 'shard_01');
     expect(shard01).toBeDefined();
     expect(shard01?.group).toBeUndefined();
-    expect(after.document.layout?.nodes['shard_01']).toEqual({ x: 1180, y: 100 });
+    expect(after.document.layout?.nodes['shard_01']).toEqual({ x: 1580, y: 100 });
     expect(after.document.layout?.groups['db_cluster']).toBeUndefined();
   });
 

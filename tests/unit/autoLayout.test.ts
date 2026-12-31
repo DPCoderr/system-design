@@ -251,4 +251,38 @@ describe('computeAutoLayout', () => {
       }
     }
   });
+
+  it('uses wider horizontal layer spacing when connections have labels', async () => {
+    const labeledDoc = sysDesignDocumentSchema.parse({
+      version: '1.0',
+      system: { name: 'Labeled Gateway' },
+      nodes: [
+        { id: 'gateway', type: 'api_gateway', label: 'API Gateway', config: {} },
+        { id: 'auth_svc', type: 'microservice', label: 'Auth Microservice', config: {} },
+        { id: 'billing_svc', type: 'microservice', label: 'Billing Microservice', config: {} },
+        { id: 'search_svc', type: 'microservice', label: 'Search Microservice', config: {} },
+      ],
+      connections: [
+        { from: 'gateway', to: 'auth_svc', label: '/auth', protocol: 'http' },
+        { from: 'gateway', to: 'billing_svc', label: '/billing', protocol: 'http' },
+        { from: 'gateway', to: 'search_svc', label: '/search', protocol: 'http' },
+      ],
+    });
+
+    const layout = await computeAutoLayout(labeledDoc, 'LR');
+    assertAllMultiplesOfGrid(layout);
+
+    const gwPos = layout.nodes['gateway'];
+    const gwWidth = COMPONENT_METADATA.api_gateway.defaultSize.width;
+    expect(gwPos).toBeDefined();
+
+    for (const targetId of ['auth_svc', 'billing_svc', 'search_svc']) {
+      const targetPos = layout.nodes[targetId];
+      expect(targetPos).toBeDefined();
+      if (gwPos && targetPos) {
+        const horizontalGap = targetPos.x - (gwPos.x + gwWidth);
+        expect(horizontalGap).toBeGreaterThanOrEqual(160);
+      }
+    }
+  });
 });

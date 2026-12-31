@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GRID_SIZE } from '../../src/schema/defaults';
+import { COMPONENT_METADATA, GRID_SIZE } from '../../src/schema/defaults';
 import { parseYamlDocument } from '../../src/schema/yamlSync';
 import {
   DEFAULT_TEMPLATE,
@@ -109,4 +109,73 @@ describe('built-in templates', () => {
     expect(doc.connections).toHaveLength(0);
     expect(doc.groups).toHaveLength(0);
   });
+
+  it.each(TEMPLATES.filter((t) => t.id !== 'blank').map((t) => [t.id, t] as const))(
+    'template "%s" maintains comfortable spacing between connected and stacked nodes',
+    (_id, template) => {
+      const result = parseYamlDocument(template.yaml);
+      expect(result.document).not.toBeNull();
+      const doc = result.document;
+      if (!doc || !doc.layout) {
+        return;
+      }
+
+      const layout = doc.layout;
+      const absRects = new Map<string, { x: number; y: number; width: number; height: number }>();
+
+      for (const node of doc.nodes) {
+        const pos = layout.nodes[node.id];
+        expect(pos).toBeDefined();
+        if (!pos) continue;
+        const size = COMPONENT_METADATA[node.type].defaultSize;
+        const groupBounds = node.group ? layout.groups[node.group] : undefined;
+        const absX = pos.x + (groupBounds?.x ?? 0);
+        const absY = pos.y + (groupBounds?.y ?? 0);
+        absRects.set(node.id, { x: absX, y: absY, width: size.width, height: size.height });
+
+        if (groupBounds) {
+          expect(pos.x).toBeGreaterThanOrEqual(20);
+          expect(pos.y).toBeGreaterThanOrEqual(60);
+          expect(pos.x + size.width).toBeLessThanOrEqual(groupBounds.width - 20);
+          expect(pos.y + size.height).toBeLessThanOrEqual(groupBounds.height - 20);
+        }
+      }
+
+      for (const conn of doc.connections) {
+        const fromRect = absRects.get(conn.from);
+        const toRect = absRects.get(conn.to);
+        expect(fromRect).toBeDefined();
+        expect(toRect).toBeDefined();
+        if (!fromRect || !toRect) continue;
+
+        const horizontalGap = toRect.x - (fromRect.x + fromRect.width);
+        const minExpectedGap = conn.label ? 160 : 120;
+        expect(
+          horizontalGap,
+          `Connection ${conn.from} -> ${conn.to} (label: ${conn.label ?? 'none'}) gap=${horizontalGap}`,
+        ).toBeGreaterThanOrEqual(minExpectedGap);
+      }
+
+      const nodesByColumn = new Map<string, Array<{ y: number; height: number; inGroup: boolean }>>();
+      for (const node of doc.nodes) {
+        const rect = absRects.get(node.id);
+        if (!rect) continue;
+        const key = `${node.group ?? 'root'}:${rect.x}`;
+        const list = nodesByColumn.get(key) ?? [];
+        list.push({ y: rect.y, height: rect.height, inGroup: Boolean(node.group) });
+        nodesByColumn.set(key, list);
+      }
+
+      for (const siblings of nodesByColumn.values()) {
+        siblings.sort((a, b) => a.y - b.y);
+        for (let i = 1; i < siblings.length; i++) {
+          const prev = siblings[i - 1];
+          const curr = siblings[i];
+          if (!prev || !curr) continue;
+          const verticalGap = curr.y - (prev.y + prev.height);
+          expect(verticalGap).toBeGreaterThanOrEqual(curr.inGroup ? 60 : 80);
+        }
+      }
+    },
+  );
 });

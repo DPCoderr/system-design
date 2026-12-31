@@ -221,18 +221,18 @@ connections:
 layout:
   direction: LR
   nodes:
-    clients: { x: 40, y: 240 }
-    lb: { x: 220, y: 220 }
-    gateway: { x: 440, y: 220 }
-    cache: { x: 680, y: 80 }
-    order_svc: { x: 680, y: 220 }
-    payment_svc: { x: 680, y: 360 }
-    broker: { x: 940, y: 180 }
+    clients: { x: 40, y: 280 }
+    lb: { x: 300, y: 280 }
+    gateway: { x: 600, y: 260 }
+    cache: { x: 940, y: 100 }
+    order_svc: { x: 940, y: 280 }
+    payment_svc: { x: 940, y: 460 }
+    broker: { x: 1260, y: 220 }
     shard_01: { x: 20, y: 60 }
-    shard_02: { x: 20, y: 200 }
-    shard_03: { x: 20, y: 340 }
+    shard_02: { x: 20, y: 240 }
+    shard_03: { x: 20, y: 420 }
   groups:
-    db_cluster: { x: 1160, y: 40, width: 280, height: 480 }
+    db_cluster: { x: 1560, y: 40, width: 280, height: 580 }
 ```
 *(Note: Child nodes inside a `group` store coordinates **relative** to their parent group's top-left corner, matching React Flow's `parentId` coordinate system.)*
 
@@ -272,5 +272,5 @@ Validation runs in two stages (both returning structured `{ line, col, message, 
 
 ### Auto-Layout (`elkjs`)
 - Triggered via the top-bar **Auto-Layout** button (or `Ctrl+Shift+L`), or automatically when loading a YAML file with no `layout` block.
-- Uses ELK `layered` algorithm (`elk.direction: RIGHT` for `LR`, `DOWN` for `TB`; `elk.hierarchyHandling: INCLUDE_CHILDREN` for `groups`; node spacing `40px`, layer spacing `80px`).
+- Uses ELK `layered` algorithm (`elk.direction: RIGHT` for `LR`, `DOWN` for `TB`; `elk.hierarchyHandling: INCLUDE_CHILDREN` for `groups`; node spacing `80px` / `60px` inside groups, layer spacing `140px` or `180px` when edges carry labels).
 - All computed positions and group bounding boxes are snapped to 20px grid, written to `layout:`, and pushed as one Undo entry.

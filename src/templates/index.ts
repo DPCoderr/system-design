@@ -145,18 +145,18 @@ connections:
 layout:
   direction: LR
   nodes:
-    clients: { x: 40, y: 240 }
-    lb: { x: 220, y: 220 }
-    gateway: { x: 440, y: 220 }
-    cache: { x: 680, y: 80 }
-    order_svc: { x: 680, y: 220 }
-    payment_svc: { x: 680, y: 360 }
-    broker: { x: 940, y: 180 }
+    clients: { x: 40, y: 280 }
+    lb: { x: 300, y: 280 }
+    gateway: { x: 600, y: 260 }
+    cache: { x: 940, y: 100 }
+    order_svc: { x: 940, y: 280 }
+    payment_svc: { x: 940, y: 460 }
+    broker: { x: 1260, y: 220 }
     shard_01: { x: 20, y: 60 }
-    shard_02: { x: 20, y: 200 }
-    shard_03: { x: 20, y: 340 }
+    shard_02: { x: 20, y: 240 }
+    shard_03: { x: 20, y: 420 }
   groups:
-    db_cluster: { x: 1160, y: 40, width: 280, height: 480 }
+    db_cluster: { x: 1560, y: 40, width: 280, height: 580 }
 `;
 
 const URL_SHORTENER_YAML = `# URL Shortener (Read-Heavy Architecture)
@@ -238,12 +238,12 @@ connections:
 layout:
   direction: LR
   nodes:
-    clients: { x: 40, y: 160 }
-    edge_cdn: { x: 240, y: 160 }
-    lb: { x: 460, y: 160 }
-    url_svc: { x: 700, y: 160 }
-    redis_cache: { x: 940, y: 160 }
-    postgres_db: { x: 1180, y: 160 }
+    clients: { x: 40, y: 180 }
+    edge_cdn: { x: 300, y: 180 }
+    lb: { x: 580, y: 180 }
+    url_svc: { x: 880, y: 180 }
+    redis_cache: { x: 1180, y: 180 }
+    postgres_db: { x: 1480, y: 180 }
   groups: {}
 `;
 
@@ -351,13 +351,13 @@ connections:
 layout:
   direction: LR
   nodes:
-    clients: { x: 40, y: 200 }
-    lb: { x: 240, y: 200 }
-    gateway: { x: 480, y: 180 }
-    auth_svc: { x: 760, y: 60 }
-    billing_svc: { x: 760, y: 200 }
-    search_svc: { x: 760, y: 340 }
-    postgres_db: { x: 1020, y: 200 }
+    clients: { x: 40, y: 240 }
+    lb: { x: 300, y: 240 }
+    gateway: { x: 600, y: 220 }
+    auth_svc: { x: 980, y: 60 }
+    billing_svc: { x: 980, y: 240 }
+    search_svc: { x: 980, y: 420 }
+    postgres_db: { x: 1300, y: 240 }
   groups: {}
 `;
 
@@ -452,13 +452,13 @@ connections:
 layout:
   direction: LR
   nodes:
-    clients: { x: 40, y: 180 }
-    gateway: { x: 240, y: 160 }
-    upload_svc: { x: 500, y: 180 }
-    blob_storage: { x: 760, y: 60 }
-    job_queue: { x: 760, y: 220 }
-    worker_svc: { x: 1020, y: 280 }
-    metadata_db: { x: 1280, y: 280 }
+    clients: { x: 40, y: 220 }
+    gateway: { x: 300, y: 200 }
+    upload_svc: { x: 680, y: 220 }
+    blob_storage: { x: 1000, y: 60 }
+    job_queue: { x: 1000, y: 240 }
+    worker_svc: { x: 1320, y: 300 }
+    metadata_db: { x: 1620, y: 300 }
   groups: {}
 `;
 

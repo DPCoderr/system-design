@@ -448,3 +448,158 @@ export function mutateUpdatePositions(
 
   return changed ? { ...doc, layout } : doc;
 }
+
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function boxesOverlap(a: Box, b: Box): boolean {
+  const gap = 20;
+  return (
+    a.x < b.x + b.width + gap &&
+    a.x + a.width + gap > b.x &&
+    a.y < b.y + b.height + gap &&
+    a.y + a.height + gap > b.y
+  );
+}
+
+function findNextFreeTopLevelPosition(
+  occupied: Box[],
+  width: number,
+  height: number,
+): { x: number; y: number } {
+  const maxRight = occupied.reduce((acc, box) => Math.max(acc, box.x + box.width), 0);
+  const startX = occupied.length === 0 ? 40 : snapToGrid(maxRight + 60);
+
+  for (let row = 0; row < 20; row += 1) {
+    const candidateY = snapToGrid(60 + row * (height + 40));
+    const candidate: Box = { x: startX, y: candidateY, width, height };
+    if (!occupied.some((box) => boxesOverlap(box, candidate))) {
+      return { x: candidate.x, y: candidate.y };
+    }
+  }
+
+  return { x: startX, y: 60 };
+}
+
+/**
+ * Preserves existing layout positions when syncing Code -> Canvas and places
+ * newly typed nodes or groups without layout entries on a clean 20px grid.
+ */
+export function mergeLayoutForCodeSync(
+  prevDoc: SysDesignDocument,
+  nextDoc: SysDesignDocument,
+): SysDesignDocument {
+  const direction = nextDoc.layout?.direction ?? prevDoc.layout?.direction ?? 'LR';
+  const nextNodesLayout: Record<string, { x: number; y: number }> = {};
+  const nextGroupsLayout: Record<string, GroupLayout> = {};
+  const occupiedTopLevel: Box[] = [];
+
+  for (const group of nextDoc.groups) {
+    const explicit = nextDoc.layout?.groups[group.id];
+    const previous = prevDoc.layout?.groups[group.id];
+    if (explicit) {
+      const box: GroupLayout = {
+        x: snapToGrid(explicit.x),
+        y: snapToGrid(explicit.y),
+        width: snapToGrid(explicit.width),
+        height: snapToGrid(explicit.height),
+      };
+      nextGroupsLayout[group.id] = box;
+      occupiedTopLevel.push(box);
+    } else if (previous) {
+      nextGroupsLayout[group.id] = { ...previous };
+      occupiedTopLevel.push({ ...previous });
+    }
+  }
+
+  for (const group of nextDoc.groups) {
+    if (nextGroupsLayout[group.id]) {
+      continue;
+    }
+    const pos = findNextFreeTopLevelPosition(
+      occupiedTopLevel,
+      DEFAULT_GROUP_WIDTH,
+      DEFAULT_GROUP_HEIGHT,
+    );
+    const box: GroupLayout = {
+      x: pos.x,
+      y: pos.y,
+      width: DEFAULT_GROUP_WIDTH,
+      height: DEFAULT_GROUP_HEIGHT,
+    };
+    nextGroupsLayout[group.id] = box;
+    occupiedTopLevel.push(box);
+  }
+
+  for (const node of nextDoc.nodes) {
+    const explicit = nextDoc.layout?.nodes[node.id];
+    const previous = prevDoc.layout?.nodes[node.id];
+    const prevNode = prevDoc.nodes.find((n) => n.id === node.id);
+    const sameGroup = prevNode?.group === node.group;
+
+    if (explicit) {
+      const pos = { x: snapToGrid(explicit.x), y: snapToGrid(explicit.y) };
+      nextNodesLayout[node.id] = pos;
+      if (node.group === undefined) {
+        const size = COMPONENT_METADATA[node.type].defaultSize;
+        occupiedTopLevel.push({ x: pos.x, y: pos.y, width: size.width, height: size.height });
+      }
+    } else if (previous && sameGroup) {
+      nextNodesLayout[node.id] = { ...previous };
+      if (node.group === undefined) {
+        const size = COMPONENT_METADATA[node.type].defaultSize;
+        occupiedTopLevel.push({
+          x: previous.x,
+          y: previous.y,
+          width: size.width,
+          height: size.height,
+        });
+      }
+    }
+  }
+
+  for (const node of nextDoc.nodes) {
+    if (nextNodesLayout[node.id]) {
+      continue;
+    }
+    const size = COMPONENT_METADATA[node.type].defaultSize;
+
+    if (node.group !== undefined && nextGroupsLayout[node.group]) {
+      const groupBox = nextGroupsLayout[node.group]!;
+      const siblingBottom = nextDoc.nodes
+        .filter((n) => n.group === node.group && nextNodesLayout[n.id])
+        .reduce((acc, sibling) => {
+          const siblingPos = nextNodesLayout[sibling.id]!;
+          const siblingSize = COMPONENT_METADATA[sibling.type].defaultSize;
+          return Math.max(acc, siblingPos.y + siblingSize.height);
+        }, GROUP_PAD_TOP - 20);
+
+      const relX = GROUP_PAD_SIDE;
+      const relY = snapToGrid(siblingBottom + 20);
+      nextNodesLayout[node.id] = { x: relX, y: relY };
+
+      nextGroupsLayout[node.group] = {
+        ...groupBox,
+        width: Math.max(groupBox.width, snapToGrid(relX + size.width + GROUP_PAD_SIDE)),
+        height: Math.max(groupBox.height, snapToGrid(relY + size.height + GROUP_PAD_BOTTOM)),
+      };
+    } else {
+      const pos = findNextFreeTopLevelPosition(occupiedTopLevel, size.width, size.height);
+      nextNodesLayout[node.id] = pos;
+      occupiedTopLevel.push({ x: pos.x, y: pos.y, width: size.width, height: size.height });
+    }
+  }
+
+  return {
+    ...nextDoc,
+    layout: {
+      direction,
+      nodes: nextNodesLayout,
+      groups: nextGroupsLayout,
+    },
+  };
+}

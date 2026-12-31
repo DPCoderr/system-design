@@ -15,6 +15,7 @@ import type {
 import { parseYamlDocument, patchYamlSource } from '../schema/yamlSync';
 import { DEFAULT_TEMPLATE } from '../templates';
 import {
+  mergeLayoutForCodeSync,
   mutateAddConnection,
   mutateAddGroup,
   mutateAddNode,
@@ -136,6 +137,7 @@ function pushHistory(past: HistoryEntry[], entry: HistoryEntry): HistoryEntry[] 
 export interface DesignState {
   document: SysDesignDocument;
   yamlSource: string;
+  lastGoodYamlSource: string;
   diagnostics: Diagnostic[];
   hasYamlErrors: boolean;
   past: HistoryEntry[];
@@ -207,6 +209,7 @@ export const useDesignStore = create<DesignState>((set, get) => {
     set({
       document: resolvedDoc,
       yamlSource: nextYaml,
+      lastGoodYamlSource: nextYaml,
       diagnostics: reparsed.diagnostics,
       hasYamlErrors: false,
       past: nextPast,
@@ -219,6 +222,7 @@ export const useDesignStore = create<DesignState>((set, get) => {
   return {
     document: initialBoot.document,
     yamlSource: initialBoot.yamlSource,
+    lastGoodYamlSource: initialBoot.yamlSource,
     diagnostics: initialBoot.diagnostics,
     hasYamlErrors: false,
     past: [],
@@ -236,6 +240,7 @@ export const useDesignStore = create<DesignState>((set, get) => {
       set({
         document: resolved.document,
         yamlSource: resolved.yamlSource,
+        lastGoodYamlSource: resolved.yamlSource,
         diagnostics: resolved.diagnostics,
         hasYamlErrors: false,
         past: [],
@@ -425,6 +430,7 @@ export const useDesignStore = create<DesignState>((set, get) => {
       set({
         document: resolvedDoc,
         yamlSource: nextYaml,
+        lastGoodYamlSource: nextYaml,
         diagnostics: reparsed.diagnostics,
         hasYamlErrors: false,
         past: nextPast,
@@ -451,16 +457,22 @@ export const useDesignStore = create<DesignState>((set, get) => {
         return;
       }
 
-      const nextPast = pushHistory(state.past, {
-        document: state.document,
-        yamlSource: state.yamlSource,
-      });
+      const mergedDoc = mergeLayoutForCodeSync(state.document, parsed.document);
+      const historyYaml = state.hasYamlErrors ? state.lastGoodYamlSource : state.yamlSource;
+      const nextPast =
+        yamlText === state.lastGoodYamlSource
+          ? state.past
+          : pushHistory(state.past, {
+              document: state.document,
+              yamlSource: historyYaml,
+            });
 
       saveDraft(yamlText, state.fileName);
 
       set({
-        document: parsed.document,
+        document: mergedDoc,
         yamlSource: yamlText,
+        lastGoodYamlSource: yamlText,
         diagnostics: parsed.diagnostics,
         hasYamlErrors: false,
         past: nextPast,
@@ -477,13 +489,9 @@ export const useDesignStore = create<DesignState>((set, get) => {
       }
 
       if (choice === 'revert_code') {
-        const cleanYaml = patchYamlSource(
-          state.past[state.past.length - 1]?.yamlSource ?? '',
-          state.document,
-        );
-        const reparsed = parseYamlDocument(cleanYaml);
+        const reparsed = parseYamlDocument(state.lastGoodYamlSource);
         set({
-          yamlSource: cleanYaml,
+          yamlSource: state.lastGoodYamlSource,
           diagnostics: reparsed.diagnostics,
           hasYamlErrors: false,
           syncConflict: null,
@@ -492,17 +500,18 @@ export const useDesignStore = create<DesignState>((set, get) => {
       }
 
       const pendingDoc = state.syncConflict.pendingDoc;
-      const nextYaml = patchYamlSource('', pendingDoc);
+      const nextYaml = patchYamlSource(state.lastGoodYamlSource, pendingDoc);
       const reparsed = parseYamlDocument(nextYaml);
       const nextPast = pushHistory(state.past, {
         document: state.document,
-        yamlSource: state.yamlSource,
+        yamlSource: state.lastGoodYamlSource,
       });
       saveDraft(nextYaml, state.fileName);
 
       set({
         document: reparsed.document ?? pendingDoc,
         yamlSource: nextYaml,
+        lastGoodYamlSource: nextYaml,
         diagnostics: reparsed.diagnostics,
         hasYamlErrors: false,
         past: nextPast,
@@ -525,6 +534,7 @@ export const useDesignStore = create<DesignState>((set, get) => {
       set({
         document: parsed.document,
         yamlSource: yamlText,
+        lastGoodYamlSource: yamlText,
         diagnostics: parsed.diagnostics,
         hasYamlErrors: false,
         past: [],
@@ -570,6 +580,7 @@ export const useDesignStore = create<DesignState>((set, get) => {
       set({
         document: previous.document,
         yamlSource: previous.yamlSource,
+        lastGoodYamlSource: previous.yamlSource,
         diagnostics: reparsed.diagnostics,
         hasYamlErrors: false,
         past: nextPast,
@@ -600,6 +611,7 @@ export const useDesignStore = create<DesignState>((set, get) => {
       set({
         document: next.document,
         yamlSource: next.yamlSource,
+        lastGoodYamlSource: next.yamlSource,
         diagnostics: reparsed.diagnostics,
         hasYamlErrors: false,
         past: nextPast,

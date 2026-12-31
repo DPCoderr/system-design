@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { InsightTracker } from '../engine/insights';
-import { SimulationRunner } from '../engine/simulator';
+import { SPIKE_DURATION_SEC, SimulationRunner } from '../engine/simulator';
 import type {
   EdgeFlow,
   GlobalMetrics,
@@ -119,6 +119,12 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
 
   triggerSpike: () => {
     runner?.triggerTrafficSpike();
+    set((state) => ({
+      globalMetrics: {
+        ...state.globalMetrics,
+        spikeRemainingSec: SPIKE_DURATION_SEC,
+      },
+    }));
   },
 
   setNodeFaultState: (nodeId, faultState) => {

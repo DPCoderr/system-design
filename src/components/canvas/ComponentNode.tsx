@@ -2,7 +2,7 @@ import { memo } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
 import { COMPONENT_METADATA } from '../../schema/defaults';
 import type { LayoutDirection, SysDesignNode } from '../../schema/types';
-import { useSimulationStore } from '../../store';
+import { useSimulationStore, useUiStore } from '../../store';
 import { BaseCard } from './BaseCard';
 import { renderCardBody, renderLiveBadge } from './CardBodies';
 
@@ -15,7 +15,8 @@ export type ComponentFlowNode = Node<ComponentFlowNodeData, 'componentCard'>;
 
 function ComponentNodeInner({ data, selected }: NodeProps<ComponentFlowNode>) {
   const { node, direction } = data;
-  const metrics = useSimulationStore((s) => s.nodeMetrics[node.id]);
+  const isSimulate = useUiStore((s) => s.mode === 'simulate');
+  const metrics = useSimulationStore((s) => (isSimulate ? s.nodeMetrics[node.id] : undefined));
   const size = COMPONENT_METADATA[node.type].defaultSize;
 
   return (

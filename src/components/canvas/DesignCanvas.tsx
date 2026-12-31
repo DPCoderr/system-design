@@ -21,6 +21,7 @@ import { Map as MapIcon } from 'lucide-react';
 import { COMPONENT_TYPES } from '../../schema/validators';
 import type { ComponentType } from '../../schema/types';
 import { useDesignStore, useUiStore } from '../../store';
+import { SimulationBottomBar } from '../metrics';
 import { DND_COMPONENT_MIME, DND_GROUP_TOKEN } from '../shared/componentMeta';
 import { ComponentNode } from './ComponentNode';
 import {
@@ -30,6 +31,7 @@ import {
   type CanvasFlowNode,
 } from './flowAdapter';
 import { GroupNode } from './GroupNode';
+import { PacketOverlay } from './PacketOverlay';
 import { ProtocolEdge, type ProtocolFlowEdge } from './ProtocolEdge';
 
 const NODE_TYPES: NodeTypes = {
@@ -284,6 +286,7 @@ function DesignCanvasInner() {
         colorMode="dark"
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1.2} color="#1e293b" />
+        <PacketOverlay />
         <Controls
           showInteractive={false}
           className="!border !border-border-subtle !bg-surface !shadow-lg [&>button]:!border-border-subtle [&>button]:!bg-surface [&>button]:!text-text-secondary hover:[&>button]:!bg-card hover:[&>button]:!text-text-primary"
@@ -309,6 +312,7 @@ function DesignCanvasInner() {
           </button>
         </Panel>
       </ReactFlow>
+      <SimulationBottomBar />
     </div>
   );
 }

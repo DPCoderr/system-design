@@ -29,3 +29,18 @@ if (typeof Range !== 'undefined' && typeof Range.prototype.getClientRects !== 'f
   });
   Range.prototype.getBoundingClientRect = () => emptyRect;
 }
+
+if (typeof HTMLCanvasElement !== 'undefined') {
+  const noopContext = {
+    setTransform: () => {},
+    clearRect: () => {},
+    beginPath: () => {},
+    arc: () => {},
+    fill: () => {},
+    fillStyle: '',
+    globalAlpha: 1,
+  } as unknown as CanvasRenderingContext2D;
+
+  HTMLCanvasElement.prototype.getContext = (() =>
+    noopContext) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+}

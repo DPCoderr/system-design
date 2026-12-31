@@ -250,6 +250,9 @@ export function renderLiveBadge(node: SysDesignNode, metrics?: NodeMetrics): Rea
   if (!metrics) {
     return null;
   }
+  if (metrics.status === 'down') {
+    return <span className="font-medium text-status-critical">Offline (Down)</span>;
+  }
   switch (node.type) {
     case 'client':
       return `${formatRps(metrics.incomingRps)} req/s`;
@@ -257,8 +260,14 @@ export function renderLiveBadge(node: SysDesignNode, metrics?: NodeMetrics): Rea
       return `${formatRps(metrics.processedRps)} req/s · ${formatMs(metrics.latencyMs)}`;
     case 'api_gateway': {
       const isRateLimited = metrics.errorRps > 0 && metrics.utilization >= 0.95;
+      const tone =
+        metrics.status === 'critical'
+          ? 'text-status-critical'
+          : isRateLimited || metrics.status === 'warning'
+            ? 'text-status-warning'
+            : undefined;
       return (
-        <span className={isRateLimited ? 'text-status-warning' : undefined}>
+        <span className={tone}>
           {formatMs(metrics.latencyMs)}
           {isRateLimited ? ' · Rate Limited' : ''}
         </span>

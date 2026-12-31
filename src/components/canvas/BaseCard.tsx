@@ -131,6 +131,8 @@ export function BaseCard({
         {isSimulate && (
           <button
             type="button"
+            data-testid={`fault-toggle-${nodeId}`}
+            aria-label={`Toggle fault state for ${label} (currently ${faultState})`}
             onClick={(e) => {
               e.stopPropagation();
               cycleNodeFaultState(nodeId);
@@ -141,11 +143,15 @@ export function BaseCard({
                 ? 'bg-status-critical/20 text-status-critical opacity-100'
                 : faultState === 'degraded'
                   ? 'bg-status-warning/20 text-status-warning opacity-100'
-                  : 'bg-surface/80 text-text-secondary opacity-0 hover:text-text-primary group-hover:opacity-100'
+                  : 'bg-surface/80 text-text-secondary opacity-0 hover:text-text-primary focus-visible:opacity-100 group-hover:opacity-100'
             }`}
           >
             <Zap className="h-2.5 w-2.5" aria-hidden="true" />
-            {faultState === 'healthy' ? 'Fault' : faultState}
+            {faultState === 'healthy'
+              ? 'Fault'
+              : faultState === 'degraded'
+                ? 'Degraded'
+                : 'Down'}
           </button>
         )}
       </div>

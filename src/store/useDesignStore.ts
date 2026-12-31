@@ -270,9 +270,36 @@ export const useDesignStore = create<DesignState>((set, get) => {
       });
     },
 
-    setSelection: (selection) => set({ selection }),
-    setSelectedNodeIds: (selectedNodeIds) => set({ selectedNodeIds }),
-    clearSelection: () => set({ selection: null, selectedNodeIds: [] }),
+    setSelection: (selection) =>
+      set((state) => {
+        if (
+          state.selection === selection ||
+          (state.selection !== null &&
+            selection !== null &&
+            state.selection.type === selection.type &&
+            state.selection.id === selection.id)
+        ) {
+          return state;
+        }
+        return { selection };
+      }),
+    setSelectedNodeIds: (selectedNodeIds) =>
+      set((state) => {
+        if (
+          state.selectedNodeIds.length === selectedNodeIds.length &&
+          state.selectedNodeIds.every((id, idx) => id === selectedNodeIds[idx])
+        ) {
+          return state;
+        }
+        return { selectedNodeIds };
+      }),
+    clearSelection: () =>
+      set((state) => {
+        if (state.selection === null && state.selectedNodeIds.length === 0) {
+          return state;
+        }
+        return { selection: null, selectedNodeIds: [] };
+      }),
 
     setFileMetadata: (fileName, fileHandle, isDirty) =>
       set((state) => ({

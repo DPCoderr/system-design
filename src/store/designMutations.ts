@@ -412,6 +412,179 @@ export interface PositionUpdate {
   isGroup?: boolean;
 }
 
+export interface ClipboardNodeEntry {
+  node: SysDesignNode;
+  position: NodeLayout;
+}
+
+export interface ClipboardPayload {
+  nodes: ClipboardNodeEntry[];
+  connections: SysDesignConnection[];
+  pasteCount: number;
+}
+
+function cloneNodeValue(node: SysDesignNode): SysDesignNode {
+  return JSON.parse(JSON.stringify(node)) as SysDesignNode;
+}
+
+export function extractClipboardPayload(
+  doc: SysDesignDocument,
+  nodeIds: readonly string[],
+): ClipboardPayload | null {
+  const uniqueIds = new Set(nodeIds);
+  const selectedNodes = doc.nodes.filter((n) => uniqueIds.has(n.id));
+  if (selectedNodes.length === 0) {
+    return null;
+  }
+
+  const validIds = new Set(selectedNodes.map((n) => n.id));
+  const entries: ClipboardNodeEntry[] = selectedNodes.map((node) => {
+    const pos = doc.layout?.nodes[node.id] ?? { x: 40, y: 40 };
+    return {
+      node: cloneNodeValue(node),
+      position: { x: pos.x, y: pos.y },
+    };
+  });
+
+  const internalConnections = doc.connections
+    .filter((conn) => validIds.has(conn.from) && validIds.has(conn.to))
+    .map((conn) => ({ ...conn }));
+
+  return {
+    nodes: entries,
+    connections: internalConnections,
+    pasteCount: 0,
+  };
+}
+
+export function mutatePasteClipboard(
+  doc: SysDesignDocument,
+  clipboard: ClipboardPayload,
+  offsetSteps = 1,
+): { doc: SysDesignDocument; pastedNodeIds: string[] } {
+  if (clipboard.nodes.length === 0) {
+    return { doc, pastedNodeIds: [] };
+  }
+
+  const offset = snapToGrid(40 * Math.max(1, offsetSteps));
+  const layout = ensureLayout(doc);
+  const validGroups = new Set(doc.groups.map((g) => g.id));
+  const existingIds = new Set<string>([
+    ...doc.nodes.map((n) => n.id),
+    ...doc.groups.map((g) => g.id),
+  ]);
+
+  const idMap = new Map<string, string>();
+  const createdNodes: SysDesignNode[] = [];
+  const pastedNodeIds: string[] = [];
+
+  const nextUniqueId = (base: string): string => {
+    const cleanPrefix = base
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '_')
+      .replace(/^[^a-z0-9]+/, 'n');
+    let candidate = `${cleanPrefix}_copy`;
+    if (!existingIds.has(candidate)) {
+      existingIds.add(candidate);
+      return candidate;
+    }
+    let counter = 2;
+    while (existingIds.has(`${cleanPrefix}_copy_${counter}`)) {
+      counter += 1;
+    }
+    candidate = `${cleanPrefix}_copy_${counter}`;
+    existingIds.add(candidate);
+    return candidate;
+  };
+
+  for (const entry of clipboard.nodes) {
+    const newId = nextUniqueId(entry.node.id);
+    idMap.set(entry.node.id, newId);
+  }
+
+  for (const entry of clipboard.nodes) {
+    const newId = idMap.get(entry.node.id)!;
+    const cloned = cloneNodeValue(entry.node);
+    const keepGroup = cloned.group !== undefined && validGroups.has(cloned.group);
+
+    let nextNode: SysDesignNode;
+    if (keepGroup) {
+      nextNode = { ...cloned, id: newId };
+    } else {
+      const { group: _dropped, ...rest } = cloned;
+      void _dropped;
+      nextNode = { ...rest, id: newId } as SysDesignNode;
+    }
+
+    if (nextNode.type === 'api_gateway') {
+      nextNode = {
+        ...nextNode,
+        config: {
+          ...nextNode.config,
+          routes: nextNode.config.routes.map((route) => ({
+            ...route,
+            target: idMap.get(route.target) ?? route.target,
+          })),
+        },
+      };
+    }
+
+    const posX = snapToGrid(entry.position.x + offset);
+    const posY = snapToGrid(entry.position.y + offset);
+    layout.nodes[newId] = { x: posX, y: posY };
+
+    if (keepGroup && nextNode.group !== undefined) {
+      const box = layout.groups[nextNode.group];
+      if (box) {
+        const size = COMPONENT_METADATA[nextNode.type].defaultSize;
+        layout.groups[nextNode.group] = {
+          ...box,
+          width: Math.max(box.width, snapToGrid(posX + size.width + GROUP_PAD_SIDE)),
+          height: Math.max(box.height, snapToGrid(posY + size.height + GROUP_PAD_BOTTOM)),
+        };
+      }
+    }
+
+    createdNodes.push(nextNode);
+    pastedNodeIds.push(newId);
+  }
+
+  const existingConnIds = new Set(doc.connections.map((c) => c.id));
+  const createdConnections: SysDesignConnection[] = [];
+
+  for (const conn of clipboard.connections) {
+    const nextFrom = idMap.get(conn.from);
+    const nextTo = idMap.get(conn.to);
+    if (!nextFrom || !nextTo || nextFrom === nextTo) {
+      continue;
+    }
+    const baseId = `${nextFrom}__${nextTo}`;
+    let id = baseId;
+    let counter = 2;
+    while (existingConnIds.has(id)) {
+      id = `${baseId}_${counter}`;
+      counter += 1;
+    }
+    existingConnIds.add(id);
+    createdConnections.push({
+      ...conn,
+      id,
+      from: nextFrom,
+      to: nextTo,
+    });
+  }
+
+  return {
+    pastedNodeIds,
+    doc: {
+      ...doc,
+      nodes: [...doc.nodes, ...createdNodes],
+      connections: [...doc.connections, ...createdConnections],
+      layout,
+    },
+  };
+}
+
 export function mutateUpdatePositions(
   doc: SysDesignDocument,
   updates: PositionUpdate[],

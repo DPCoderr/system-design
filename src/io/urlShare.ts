@@ -1,6 +1,7 @@
 import { compressToEncodedURIComponent, decompressFromEncodedURIComponent } from 'lz-string';
 
 const HASH_PREFIX = '#design=';
+export const MAX_RECOMMENDED_SHARE_URL_LENGTH = 8000;
 
 export function encodeDesignToHash(yaml: string): string {
   return `${HASH_PREFIX}${compressToEncodedURIComponent(yaml)}`;

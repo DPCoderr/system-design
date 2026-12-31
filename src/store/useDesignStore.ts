@@ -15,6 +15,7 @@ import type {
 import { parseYamlDocument, patchYamlSource } from '../schema/yamlSync';
 import { DEFAULT_TEMPLATE } from '../templates';
 import {
+  extractClipboardPayload,
   mergeLayoutForCodeSync,
   mutateAddConnection,
   mutateAddGroup,
@@ -22,11 +23,13 @@ import {
   mutateDeleteConnections,
   mutateDeleteGroup,
   mutateDeleteNodes,
+  mutatePasteClipboard,
   mutateResizeGroup,
   mutateUpdateConnection,
   mutateUpdateGroup,
   mutateUpdateNode,
   mutateUpdatePositions,
+  type ClipboardPayload,
   type NodeUpdatePatch,
   type PositionUpdate,
 } from './designMutations';
@@ -144,6 +147,8 @@ export interface DesignState {
   future: HistoryEntry[];
   dragStartSnapshot: HistoryEntry | null;
   selection: SelectionState;
+  selectedNodeIds: string[];
+  clipboard: ClipboardPayload | null;
   fileName: string;
   fileHandle: FileSystemFileHandle | null;
   isDirty: boolean;
@@ -152,8 +157,10 @@ export interface DesignState {
 
   initFromBoot: (options?: { hash?: string }) => void;
   setSelection: (selection: SelectionState) => void;
+  setSelectedNodeIds: (nodeIds: string[]) => void;
   clearSelection: () => void;
   setFileMetadata: (fileName: string, fileHandle?: FileSystemFileHandle | null, isDirty?: boolean) => void;
+  markSaved: (fileName?: string, fileHandle?: FileSystemFileHandle | null) => void;
 
   addNode: (type: ComponentType, position: { x: number; y: number }, groupId?: string) => string;
   addGroup: (position: { x: number; y: number }, label?: string) => string;
@@ -169,6 +176,10 @@ export interface DesignState {
   deleteConnections: (connectionIds: string[]) => void;
   deleteGroup: (groupId: string) => void;
   deleteSelection: () => void;
+
+  copySelection: () => boolean;
+  pasteClipboard: () => string[];
+  duplicateSelection: () => string[];
 
   startNodeDrag: () => void;
   previewNodePositions: (updates: PositionUpdate[]) => void;
@@ -229,6 +240,8 @@ export const useDesignStore = create<DesignState>((set, get) => {
     future: [],
     dragStartSnapshot: null,
     selection: null,
+    selectedNodeIds: [],
+    clipboard: null,
     fileName: initialBoot.fileName,
     fileHandle: null,
     isDirty: false,
@@ -247,6 +260,8 @@ export const useDesignStore = create<DesignState>((set, get) => {
         future: [],
         dragStartSnapshot: null,
         selection: null,
+        selectedNodeIds: [],
+        clipboard: null,
         fileName: resolved.fileName,
         fileHandle: null,
         isDirty: false,
@@ -256,7 +271,8 @@ export const useDesignStore = create<DesignState>((set, get) => {
     },
 
     setSelection: (selection) => set({ selection }),
-    clearSelection: () => set({ selection: null }),
+    setSelectedNodeIds: (selectedNodeIds) => set({ selectedNodeIds }),
+    clearSelection: () => set({ selection: null, selectedNodeIds: [] }),
 
     setFileMetadata: (fileName, fileHandle, isDirty) =>
       set((state) => ({
@@ -264,6 +280,17 @@ export const useDesignStore = create<DesignState>((set, get) => {
         fileHandle: fileHandle !== undefined ? fileHandle : state.fileHandle,
         isDirty: isDirty !== undefined ? isDirty : state.isDirty,
       })),
+
+    markSaved: (fileName, fileHandle) => {
+      const state = get();
+      const nextName = fileName ?? state.fileName;
+      saveDraft(state.yamlSource, nextName);
+      set({
+        fileName: nextName,
+        fileHandle: fileHandle !== undefined ? fileHandle : state.fileHandle,
+        isDirty: false,
+      });
+    },
 
     addNode: (type, position, groupId) => {
       const { doc, nodeId } = mutateAddNode(get().document, type, position, groupId);
@@ -343,7 +370,25 @@ export const useDesignStore = create<DesignState>((set, get) => {
     },
 
     deleteSelection: () => {
-      const sel = get().selection;
+      const state = get();
+      if (state.selectedNodeIds.length > 0) {
+        const groupIdSet = new Set(state.document.groups.map((g) => g.id));
+        const groupIds = state.selectedNodeIds.filter((id) => groupIdSet.has(id));
+        const nodeIds = state.selectedNodeIds.filter((id) => !groupIdSet.has(id));
+
+        let nextDoc = state.document;
+        for (const gid of groupIds) {
+          nextDoc = mutateDeleteGroup(nextDoc, gid);
+        }
+        if (nodeIds.length > 0) {
+          nextDoc = mutateDeleteNodes(nextDoc, nodeIds);
+        }
+        commitCanvasMutation(nextDoc, 'Delete selection');
+        set({ selection: null, selectedNodeIds: [] });
+        return;
+      }
+
+      const sel = state.selection;
       if (!sel) {
         return;
       }
@@ -354,6 +399,75 @@ export const useDesignStore = create<DesignState>((set, get) => {
       } else {
         get().deleteGroup(sel.id);
       }
+    },
+
+    copySelection: () => {
+      const state = get();
+      const targetIds =
+        state.selectedNodeIds.length > 0
+          ? state.selectedNodeIds
+          : state.selection?.type === 'node'
+            ? [state.selection.id]
+            : [];
+      const payload = extractClipboardPayload(state.document, targetIds);
+      if (!payload) {
+        return false;
+      }
+      set({ clipboard: payload });
+      return true;
+    },
+
+    pasteClipboard: () => {
+      const state = get();
+      if (!state.clipboard) {
+        return [];
+      }
+      const nextStep = state.clipboard.pasteCount + 1;
+      const { doc, pastedNodeIds } = mutatePasteClipboard(state.document, state.clipboard, nextStep);
+      if (pastedNodeIds.length === 0) {
+        return [];
+      }
+      commitCanvasMutation(doc, 'Paste nodes');
+      if (!get().hasYamlErrors) {
+        set({
+          clipboard: { ...state.clipboard, pasteCount: nextStep },
+          selection:
+            pastedNodeIds.length === 1 && pastedNodeIds[0]
+              ? { type: 'node', id: pastedNodeIds[0] }
+              : null,
+          selectedNodeIds: pastedNodeIds.length > 1 ? pastedNodeIds : [],
+        });
+      }
+      return pastedNodeIds;
+    },
+
+    duplicateSelection: () => {
+      const state = get();
+      const targetIds =
+        state.selectedNodeIds.length > 0
+          ? state.selectedNodeIds
+          : state.selection?.type === 'node'
+            ? [state.selection.id]
+            : [];
+      const payload = extractClipboardPayload(state.document, targetIds);
+      if (!payload) {
+        return [];
+      }
+      const { doc, pastedNodeIds } = mutatePasteClipboard(state.document, payload, 1);
+      if (pastedNodeIds.length === 0) {
+        return [];
+      }
+      commitCanvasMutation(doc, 'Duplicate nodes');
+      if (!get().hasYamlErrors) {
+        set({
+          selection:
+            pastedNodeIds.length === 1 && pastedNodeIds[0]
+              ? { type: 'node', id: pastedNodeIds[0] }
+              : null,
+          selectedNodeIds: pastedNodeIds.length > 1 ? pastedNodeIds : [],
+        });
+      }
+      return pastedNodeIds;
     },
 
     startNodeDrag: () => {
@@ -541,6 +655,7 @@ export const useDesignStore = create<DesignState>((set, get) => {
         future: [],
         dragStartSnapshot: null,
         selection: null,
+        selectedNodeIds: [],
         fileName: resolvedFileName,
         fileHandle: fileHandle ?? null,
         isDirty: false,

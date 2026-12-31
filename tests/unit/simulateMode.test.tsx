@@ -61,7 +61,7 @@ describe('Simulate mode controls, metrics bar, and Beginner Guide (T6.1)', () =>
 
     // Structural toolbar actions are locked in Simulate mode.
     expect(screen.getByRole('button', { name: /auto-layout/i })).toBeDisabled();
-    expect(screen.getByLabelText(/load template/i)).toBeDisabled();
+    expect(screen.getByRole('button', { name: /templates/i })).toBeDisabled();
 
     const initialTick = useSimulationStore.getState().snapshot?.tick ?? 0;
     expect(initialTick).toBeGreaterThanOrEqual(1);

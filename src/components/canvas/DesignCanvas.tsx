@@ -1,6 +1,6 @@
 import '@xyflow/react/dist/style.css';
 
-import { useCallback, useMemo, useState, type DragEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type DragEvent } from 'react';
 import {
   Background,
   BackgroundVariant,
@@ -46,11 +46,13 @@ const EDGE_TYPES: EdgeTypes = {
 const VALID_COMPONENT_TYPE_SET = new Set<string>(COMPONENT_TYPES);
 
 function DesignCanvasInner() {
-  const { screenToFlowPosition } = useReactFlow();
+  const { fitView, screenToFlowPosition } = useReactFlow();
 
   const document = useDesignStore((s) => s.document);
   const selection = useDesignStore((s) => s.selection);
+  const selectedNodeIds = useDesignStore((s) => s.selectedNodeIds);
   const setSelection = useDesignStore((s) => s.setSelection);
+  const setSelectedNodeIds = useDesignStore((s) => s.setSelectedNodeIds);
   const clearSelection = useDesignStore((s) => s.clearSelection);
   const addNode = useDesignStore((s) => s.addNode);
   const addGroup = useDesignStore((s) => s.addGroup);
@@ -65,8 +67,17 @@ function DesignCanvasInner() {
   const mode = useUiStore((s) => s.mode);
   const minimapVisible = useUiStore((s) => s.minimapVisible);
   const toggleMinimap = useUiStore((s) => s.toggleMinimap);
+  const fitViewNonce = useUiStore((s) => s.fitViewNonce);
 
-  const [selectedMultiIds, setSelectedMultiIds] = useState<ReadonlySet<string>>(new Set());
+  const prevFitViewNonceRef = useRef(fitViewNonce);
+  useEffect(() => {
+    if (fitViewNonce !== prevFitViewNonceRef.current) {
+      prevFitViewNonceRef.current = fitViewNonce;
+      void fitView({ padding: 0.16, duration: 200, maxZoom: 1 });
+    }
+  }, [fitView, fitViewNonce]);
+
+  const selectedMultiIds = useMemo(() => new Set(selectedNodeIds), [selectedNodeIds]);
 
   const isSimulate = mode === 'simulate';
   const groupIdSet = useMemo(() => new Set(document.groups.map((g) => g.id)), [document.groups]);
@@ -170,37 +181,36 @@ function DesignCanvasInner() {
 
   const handleNodeClick = useCallback(
     (_event: unknown, node: CanvasFlowNode) => {
-      setSelectedMultiIds(new Set());
+      setSelectedNodeIds([]);
       setSelection({
         type: groupIdSet.has(node.id) ? 'group' : 'node',
         id: node.id,
       });
     },
-    [groupIdSet, setSelection],
+    [groupIdSet, setSelectedNodeIds, setSelection],
   );
 
   const handleEdgeClick = useCallback(
     (_event: unknown, edge: ProtocolFlowEdge) => {
-      setSelectedMultiIds(new Set());
+      setSelectedNodeIds([]);
       setSelection({ type: 'edge', id: edge.id });
     },
-    [setSelection],
+    [setSelectedNodeIds, setSelection],
   );
 
   const handlePaneClick = useCallback(() => {
-    setSelectedMultiIds(new Set());
     clearSelection();
   }, [clearSelection]);
 
   const handleSelectionChange = useCallback(
     ({ nodes }: OnSelectionChangeParams) => {
       if (nodes.length > 1) {
-        setSelectedMultiIds(new Set(nodes.map((n) => n.id)));
-      } else {
-        setSelectedMultiIds(new Set());
+        setSelectedNodeIds(nodes.map((n) => n.id));
+      } else if (useDesignStore.getState().selectedNodeIds.length > 0) {
+        setSelectedNodeIds([]);
       }
     },
-    [],
+    [setSelectedNodeIds],
   );
 
   const handleDragOver = useCallback(

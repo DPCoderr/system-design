@@ -11,11 +11,13 @@ import type {
 
 const GROUP_PAD_TOP = 60;
 const GROUP_PAD_SIDE = 20;
-const GROUP_PAD_BOTTOM = 20;
+const GROUP_PAD_BOTTOM = 40;
 const MIN_GROUP_WIDTH = 240;
 const MIN_GROUP_HEIGHT = 140;
-const NODE_SPACING = 40;
-const LAYER_SPACING = 80;
+const NODE_SPACING = 80;
+const GROUP_NODE_SPACING = 60;
+const LAYER_SPACING = 140;
+const LABELED_LAYER_SPACING = 180;
 
 interface RectItem {
   id: string;
@@ -66,6 +68,8 @@ function resolveOverlaps(items: RectItem[], direction: LayoutDirection): void {
 
 function buildElkGraph(doc: SysDesignDocument, direction: LayoutDirection): ElkNode {
   const elkDirection = direction === 'TB' ? 'DOWN' : 'RIGHT';
+  const hasLabeledEdges = doc.connections.some((conn) => Boolean(conn.label?.trim()));
+  const layerSpacing = hasLabeledEdges ? LABELED_LAYER_SPACING : LAYER_SPACING;
   const groupMembers = new Map<string, SysDesignNode[]>(doc.groups.map((g) => [g.id, []]));
   const topLevelNodes: SysDesignNode[] = [];
 
@@ -92,8 +96,8 @@ function buildElkGraph(doc: SysDesignDocument, direction: LayoutDirection): ElkN
       layoutOptions: {
         'elk.padding': `[top=${GROUP_PAD_TOP},left=${GROUP_PAD_SIDE},bottom=${GROUP_PAD_BOTTOM},right=${GROUP_PAD_SIDE}]`,
         'elk.direction': elkDirection,
-        'elk.spacing.nodeNode': String(NODE_SPACING),
-        'elk.layered.spacing.nodeNodeBetweenLayers': String(LAYER_SPACING),
+        'elk.spacing.nodeNode': String(GROUP_NODE_SPACING),
+        'elk.layered.spacing.nodeNodeBetweenLayers': String(layerSpacing),
       },
       children: members.map(toElkLeaf),
     };
@@ -117,7 +121,7 @@ function buildElkGraph(doc: SysDesignDocument, direction: LayoutDirection): ElkN
       'elk.direction': elkDirection,
       'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
       'elk.spacing.nodeNode': String(NODE_SPACING),
-      'elk.layered.spacing.nodeNodeBetweenLayers': String(LAYER_SPACING),
+      'elk.layered.spacing.nodeNodeBetweenLayers': String(layerSpacing),
       'elk.spacing.componentComponent': String(NODE_SPACING),
     },
     children,

@@ -63,9 +63,13 @@ function ProtocolEdgeInner({
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
               pointerEvents: 'all',
             }}
-            className={`nodrag nopan rounded-full border px-1.5 py-0.5 font-mono text-[10px] shadow-sm ${style.badgeClass}`}
+            className="nodrag nopan rounded-full bg-canvas shadow-sm"
           >
-            {displayLabel}
+            <div
+              className={`rounded-full border px-2 py-0.5 font-mono text-[10px] whitespace-nowrap ${style.badgeClass}`}
+            >
+              {displayLabel}
+            </div>
           </div>
         </EdgeLabelRenderer>
       )}
